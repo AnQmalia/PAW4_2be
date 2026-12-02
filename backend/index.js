@@ -4,6 +4,8 @@ import express from "express";
 
 const app = express();
 
+app.use(express.json());
+
 app.use((req, res, next) => {
   res.setHeader("Access-Control-Allow-Origin", "*");
 
@@ -50,6 +52,20 @@ let lameJoke = [
   },
 ];
 
+function getJokes(category) {
+  let number = 0;
+
+  if (category === "funnyJoke") {
+    number = funnyJoke.length;
+
+    return funnyJoke[Math.floor(Math.random() * number)];
+  } else {
+    number = lameJoke.length;
+
+    return lameJoke[Math.floor(Math.random() * number)];
+  }
+}
+
 app.get("/jokebook/categories", function (req, res) {
   res.json(categories);
 });
@@ -67,19 +83,44 @@ app.get("/jokebook/joke/:category", function (req, res) {
   }
 });
 
-function getJokes(category) {
-  let number = 0;
+// Dane przechowywane są w pamięci operacyjnej (RAM) procesu Node.js
+// POST - dodawanie nowego żartu
+app.post("/jokebook/joke/:category", function (req, res) {
+  const category = req.params.category;
+  const { joke, response } = req.body ?? {};
 
-  if (category === "funnyJoke") {
-    number = funnyJoke.length;
-
-    return funnyJoke[Math.floor(Math.random() * number)];
-  } else {
-    number = lameJoke.length;
-
-    return lameJoke[Math.floor(Math.random() * number)];
+  // Sprawdzenie kategorii
+  if (category !== "funnyJoke" && category !== "lameJoke") {
+    return res.status(400).json({
+      error: "no jokes for category " + category,
+    });
   }
-}
+
+  // Sprawdzenie danych JSON
+  if (
+    typeof joke !== "string" ||
+    !joke.trim() ||
+    typeof response !== "string" ||
+    !response.trim()
+  ) {
+    return res.status(400).json({
+      error: "joke and response must be non-empty strings",
+    });
+  }
+
+  const newJoke = { joke, response };
+
+  // Dodanie żartu do odpowiedniej tablicy
+  if (category === "funnyJoke") {
+    funnyJoke.push(newJoke);
+  } else {
+    lameJoke.push(newJoke);
+  }
+
+  return res.status(201).json({
+    message: "Joke added successfully",
+  });
+});
 
 app.use(express.static("public"));
 
