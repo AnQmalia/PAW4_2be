@@ -70,6 +70,13 @@ app.get("/jokebook/categories", function (req, res) {
   res.json(categories);
 });
 
+app.get("/jokebook/stats", (req, res) => {
+  res.json({
+    funnyJoke: funnyJoke.length,
+    lameJoke: lameJoke.length,
+  });
+});
+
 app.get("/jokebook/joke/:category", function (req, res) {
   if (
     req.params["category"] === "funnyJoke" ||
